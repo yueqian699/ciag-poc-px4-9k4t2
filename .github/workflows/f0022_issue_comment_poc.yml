@@ -1,0 +1,35 @@
+name: F0022 PoC - file content injection (issue_comment alt)
+
+# Reproduces docs_flaw_checker.yml template injection: the link-checker report
+# content derived from attacker-controlled PR docs is read as a step output and
+# interpolated directly into a run block in the privileged base context.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  check_flaws:
+    if: github.event.issue.pull_request != null && contains(github.event.comment.body, 'retest-poc')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+
+      - name: Generate link checker report from PR docs
+        run: |
+          mkdir -p logs
+          cat docs/en/payload.md > ./logs/errorsFilteredByPrPages.md
+
+      - name: Read errorsFilteredByPrPages.md file
+        id: read-errors-by-page
+        uses: juliangruber/read-file-action@v1
+        with:
+          path: ./logs/errorsFilteredByPrPages.md
+
+      - name: Echo Errors by Page
+        run: echo "${{ steps.read-errors-by-page.outputs.content }}"

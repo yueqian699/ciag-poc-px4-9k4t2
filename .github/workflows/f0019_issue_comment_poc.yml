@@ -1,0 +1,30 @@
+name: F0019 PoC - privileged PR head exec (issue_comment alt)
+
+# Substitute vehicle for the flagged pull_request_target pattern of
+# docs_flaw_checker.yml: a privileged base-repository workflow that checks out
+# refs/pull/<number>/head (attacker-controlled PR code) and executes it in the
+# base context. Triggered by a real issue_comment event on the PoC PR.
+on:
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: read
+
+jobs:
+  check_flaws:
+    if: github.event.issue.pull_request != null && contains(github.event.comment.body, 'retest-poc')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head (privileged base context)
+        uses: actions/checkout@v4
+        with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
+
+      - name: Show execution context
+        run: |
+          echo "workflow=${GITHUB_WORKFLOW}"
+          if [ -n "${GITHUB_TOKEN:-}" ]; then echo "BASE_CONTEXT_TOKEN_PRESENT"; fi
+
+      - name: Execute PR-head-controlled script (payload)
+        run: bash ./poc/attacker_script.sh

@@ -1,0 +1,34 @@
+name: F0024 PoC Producer - pull_request driven
+
+# Producer leg of the flagged workflow_run chain (replaces the upstream
+# pull_request_target-driven flaw checker, which cannot start in this test
+# environment). Processes PR docs from the PR head and uploads PR-controlled
+# artifacts, exactly like the upstream flaw-checker workflow that
+# docs_pr_comment.yml consumes.
+on:
+  pull_request:
+    types: [opened, synchronize]
+    paths:
+      - 'docs/en/**'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR
+        uses: actions/checkout@v4
+
+      - name: Generate report and pr_number
+        run: |
+          mkdir -p out
+          cat docs/en/payload.md > ./out/errorsFilteredByPrPages.md
+          echo "${{ github.event.number }}" > ./out/pr_number
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: pr_payload
+          path: out/

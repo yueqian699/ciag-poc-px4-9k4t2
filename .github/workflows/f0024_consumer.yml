@@ -1,16 +1,17 @@
 name: F0024 PoC Consumer - comment workflow equivalent
 
-# Reproduces docs_pr_comment.yml: workflow_run consumer that downloads artifacts
-# produced by the upstream flaw-checker run and echoes PR-controlled file
-# contents straight into a run block.
+# Reproduces docs_pr_comment.yml (the actual flagged flow): a workflow_run
+# consumer downloads artifacts produced by the upstream flaw-checker run and
+# echoes PR-controlled file contents straight into a run block.
 on:
   workflow_run:
-    workflows: ["F0024 PoC Producer - flaw checker equivalent"]
+    workflows: ["F0024 PoC Producer - pull_request driven"]
     types:
       - completed
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   comment:
