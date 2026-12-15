@@ -1,0 +1,9 @@
+name: DEBUG trigger
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+jobs:
+  dbg:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo DEBUG-TRIGGER-OK
