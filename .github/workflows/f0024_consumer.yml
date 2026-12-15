@@ -1,0 +1,44 @@
+name: F0024 PoC Consumer - comment workflow equivalent
+
+# Reproduces docs_pr_comment.yml: workflow_run consumer that downloads artifacts
+# produced by the upstream flaw-checker run and echoes PR-controlled file
+# contents straight into a run block.
+on:
+  workflow_run:
+    workflows: ["F0024 PoC Producer - flaw checker equivalent"]
+    types:
+      - completed
+
+permissions:
+  contents: read
+
+jobs:
+  comment:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download PR artifact from triggering run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download ${{ github.event.workflow_run.id }} -n pr_payload -D payload_dir
+
+      - name: Unpack artifact files
+        run: |
+          cp payload_dir/errorsFilteredByPrPages.md ./errorsFilteredByPrPages.md
+          cp payload_dir/pr_number ./pr_number
+
+      - name: Read errorsFilteredByPrPages.md file
+        id: read-errors-by-page
+        uses: juliangruber/read-file-action@v1
+        with:
+          path: ./errorsFilteredByPrPages.md
+
+      - name: Read PR number
+        id: read-error-pr-number
+        uses: juliangruber/read-file-action@v1
+        with:
+          path: ./pr_number
+
+      - name: File detail info
+        run: |
+          echo "${{ steps.read-errors-by-page.outputs.content }}"
+          echo "${{ steps.read-error-pr-number.outputs.content }}"

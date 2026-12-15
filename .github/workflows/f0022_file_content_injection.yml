@@ -1,0 +1,36 @@
+name: F0022 PoC - template injection via file content output
+
+# Reproduces docs_flaw_checker.yml: the content of the link-checker report
+# (derived from attacker-controlled PR docs) is read as a step output and
+# interpolated directly into a run block.
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+    paths:
+      - 'docs/en/**'
+
+permissions:
+  contents: read
+
+jobs:
+  check_flaws:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Generate link checker report from PR docs
+        run: |
+          mkdir -p logs
+          cat docs/en/payload.md > ./logs/errorsFilteredByPrPages.md
+
+      - name: Read errorsFilteredByPrPages.md file
+        id: read-errors-by-page
+        uses: juliangruber/read-file-action@v1
+        with:
+          path: ./logs/errorsFilteredByPrPages.md
+
+      - name: Echo Errors by Page
+        run: echo "${{ steps.read-errors-by-page.outputs.content }}"

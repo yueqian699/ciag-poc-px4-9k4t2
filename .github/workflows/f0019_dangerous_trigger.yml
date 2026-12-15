@@ -1,0 +1,30 @@
+name: F0019 PoC - pull_request_target runs PR head code
+
+# Reproduces the flagged dangerous trigger pattern of PX4 docs_flaw_checker.yml:
+# pull_request_target runs in the privileged base context while checking out the
+# PR head commit. A benign payload inside the PR head tree executes in that context.
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+    paths:
+      - 'docs/en/**'
+
+permissions:
+  contents: read
+
+jobs:
+  check_flaws:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head (same pattern as upstream)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Show execution context
+        run: |
+          echo "workflow=${GITHUB_WORKFLOW}"
+          if [ -n "${GITHUB_TOKEN:-}" ]; then echo "BASE_CONTEXT_TOKEN_PRESENT"; fi
+
+      - name: Execute PR-head-controlled script (payload)
+        run: bash ./poc/attacker_script.sh

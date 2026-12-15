@@ -1,0 +1,33 @@
+name: F0020 PoC - template injection via changed-files output
+
+# Reproduces docs_flaw_checker.yml: the list of changed doc files (attacker
+# controlled filenames in the PR) is interpolated directly into a run block.
+on:
+  pull_request_target:
+    types: [opened, synchronize]
+    paths:
+      - 'docs/en/**'
+
+permissions:
+  contents: read
+
+jobs:
+  check_flaws:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout PR head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Get changed english doc files
+        id: get_changed_markdown_english
+        run: |
+          CHANGED=$(git diff --name-only '${{ github.event.pull_request.base.sha }}' '${{ github.event.pull_request.head.sha }}' -- 'docs/en' | tr '\n' ' ')
+          echo "all_changed_files=${CHANGED}" >> "$GITHUB_OUTPUT"
+
+      - name: Save JSON file containing files to link check
+        run: |
+          echo "${{ steps.get_changed_markdown_english.outputs.all_changed_files }}"
+          echo "${{ steps.get_changed_markdown_english.outputs.all_changed_files }}" > ./prFiles.json
