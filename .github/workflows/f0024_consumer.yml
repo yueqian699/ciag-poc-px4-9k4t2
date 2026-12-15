@@ -20,7 +20,7 @@ jobs:
       - name: Download PR artifact from triggering run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh run download ${{ github.event.workflow_run.id }} -n pr_payload -D payload_dir
+        run: gh run download ${{ github.event.workflow_run.id }} --repo ${{ github.repository }} -n pr_payload -D payload_dir
 
       - name: Unpack artifact files
         run: |
